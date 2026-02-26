@@ -1,0 +1,683 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+
+\newtheorem{definition}{Définition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Théorème}
+\newtheorem{remark}{Remarque}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Pp}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+
+\title{Marchés des commodités (énergie)\\Cours restructuré + Corrigés d'annales (2023--2025)\\\vspace{0.3em}\large Version Overleaf}
+\author{(généré à partir de \texttt{COMMOS2026\_cours.pdf} et des annales fournies)}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+\section{Objectif et philosophie du cours}
+
+Ce document vise une \textbf{compréhension structurelle} de la modélisation des marchés de commodités (avec un accent fort énergie) :
+\begin{itemize}[leftmargin=2.2em]
+  \item séparer \textbf{ce qui est fondamental} (no-arbitrage, rôle des forwards, actifs physiques, contraintes) de \textbf{ce qui est une machinerie technique} (calculs, formules fermées, méthodes numériques),
+  \item expliciter systématiquement la \textbf{mesure utilisée} (\(\Pp\) vs \(\Q\)), les hypothèses et les théorèmes mobilisés,
+  \item relier chaque modèle à ce qu'il capture économiquement : merit order, pics de prix, non-stockabilité de l'électricité, valeur d'un stockage, etc.
+\end{itemize}
+
+\section{PARTIE 1 — Structuration du cours (matériel fourni)}
+
+\subsection{Cartographie des objets : spot, forwards, swaps, options, actifs physiques}
+
+\begin{definition}[Prix spot et prix à terme (forward)]
+On note \(S_t\) le \emph{prix spot} (livraison immédiate). On note \(F_{t,T}\) le \emph{prix à terme} (contrat qui livre à la date \(T\)) observé à la date \(t\le T\).
+\end{definition}
+
+\begin{remark}
+Dans certains marchés très financiarisés (ex : pétrole), on approxime parfois le spot par le contrat le plus court (month-ahead). Pour le gaz et l'électricité, les contraintes physiques rendent cette assimilation souvent dangereuse : spot et terme sont \emph{vraiment} des marchés distincts.
+\end{remark}
+
+\begin{definition}[Swap / strip de forwards]
+Un \emph{swap} sur une période \([T_1,T_2]\) (en temps continu) correspond essentiellement à une \emph{moyenne} de contrats à terme (un strip). Par exemple un prix à terme « période » peut se modéliser par
+\[
+F(t;T_1,T_2)=\frac{1}{T_2-T_1}\int_{T_1}^{T_2} F_{t,s}\dd s.
+\]
+\end{definition}
+
+\begin{definition}[Options sur spreads]
+Une option sur spread est une option sur un différentiel de prix (géographique, temporel, inter-énergies). Exemples :
+\[
+(S^{(A)}_T-S^{(B)}_T-K)^+,\qquad (F_{T,T_1}-F_{T,T_2})^+.
+\]
+\end{definition}
+
+\subsection{Pourquoi les commodités diffèrent des actions (idées profondes)}
+
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Stockage (quand il existe)} : la possibilité (ou non) d'arbitrer dans le temps est centrale. Pour le gaz/pétrole, on peut déplacer physiquement la marchandise, sous contraintes. Pour l'électricité, le stockage est limité : cela explique l'existence de \textbf{pics} et même de \textbf{prix négatifs}.
+  \item \textbf{Offre/demande + infrastructures} : production, transport, importations, maintenance, indisponibilités, contraintes réseaux. Les prix spot énergie peuvent réagir violemment à des chocs de disponibilité.
+  \item \textbf{Saisonnalité et stationnarité} : niveaux et volatilités peuvent être saisonniers et (souvent) mean-reverting.
+  \item \textbf{Volatilité décroissante avec la maturité (effet Samuelson)} : les contrats proches de l'échéance bougent plus que les maturités lointaines.
+\end{itemize}
+
+\subsection{Absence d'opportunité d'arbitrage (AOA) et valorisation}
+
+\begin{definition}[AOA (no-arbitrage)]
+Il y a absence d'opportunité d'arbitrage s'il n'existe pas de stratégie auto-financée générant un gain a.s. non négatif et strictement positif avec probabilité \(>0\), sans investissement initial.
+\end{definition}
+
+\begin{remark}
+En énergie, cette hypothèse est \emph{souvent} une approximation : particulièrement fragile sur le spot (frictions, contraintes, pouvoir de marché, déséquilibres). En revanche, elle est beaucoup plus plausible sur les marchés à terme liquides.
+\end{remark}
+
+\subsection{Actifs physiques comme options : intuition}
+
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Transport} \(\approx\) option sur \emph{spread géographique}.
+  \item \textbf{Stockage} \(\approx\) portefeuille d'options sur \emph{spread temporel} (acheter/injecter quand c'est bas, vendre/soutirer quand c'est haut).
+  \item \textbf{Centrale thermique} \(\approx\) somme d'options sur \emph{spread inter-énergies} (spark/dark/crack spreads), avec contraintes opérationnelles.
+\end{itemize}
+
+\subsection{Options swing (contrats Take-or-Pay) : formulation}
+
+\paragraph{Objet économique.}
+Un contrat swing représente un engagement d'approvisionnement avec flexibilité : à chaque date \(t_k\) l'acheteur choisit une quantité \(q_k\in[q_{\min},q_{\max}]\), sous une contrainte globale \(\sum_k q_k\in[Q_{\min},Q_{\max}]\). Le payoff s'interprète comme la capacité à \emph{déplacer} du volume entre dates, donc à capter de la valeur optionnelle.
+
+\begin{definition}[Forme canonique (discrète) d'un swing]
+Sur une grille \(0=t_0<\dots<t_{n-1}=T\), avec prix spot \(S_{t_k}\) et strike \(K\), une écriture standard de la valeur (sous \(\Q\), taux nuls pour simplifier) est :
+\[
+V_0=\sup_{\bm q\in\mathcal{A}}\;\E^\Q\!\left[\sum_{k=0}^{n-1} q_k\,(S_{t_k}-K)\right],
+\]
+où l'ensemble admissible \(\mathcal{A}\) impose \(q_k\in[q_{\min},q_{\max}]\) et \(\sum_k q_k\in[Q_{\min},Q_{\max}]\).
+\end{definition}
+
+\paragraph{Outil math central.}
+\textbf{Programmation dynamique} (équation de Bellman) : arbitrer profit immédiat vs valeur future. Dans le cours fourni, on souligne aussi des méthodes numériques : \textbf{Longstaff--Schwartz} (MC + régression) et \textbf{quantification optimale} (arbre déterministe + rétro-propagation).
+
+\subsection{Couverture : idées (linéaire vs optionnelle)}
+
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Actif linéaire non flexible} : couverture « linéaire » = vendre progressivement à terme la production future afin de réduire la variance (sans changer l'espérance sous les hypothèses de martingale/no-arb).
+  \item \textbf{Actif optionnel (centrale, stockage, swing)} : couverture dynamique (delta-hedging) ou couverture partielle par strips de forwards, avec un \emph{profil} de couverture adapté.
+\end{itemize}
+
+\subsection{Compléments indispensables (au-delà du PDF fourni)}
+
+Le cours PDF fourni est très orienté \emph{énergie / produits / actifs / swing}. Pour un examen « commodities quant » plus large, il faut aussi connaître (au minimum) :
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{coût de portage} et \textbf{convenience yield} (Kaldor--Working--Brennan) pour les commodités stockables,
+  \item modèles \textbf{two-factor} de type \textbf{Gibson--Schwartz} (spot + convenience yield) et \textbf{Schwartz--Smith} (facteur long terme + facteur court terme mean-reverting),
+  \item \textbf{prime de risque} (différence \(\Pp\) vs \(\Q\)) : ajustement de drift / décomposition en risk premium,
+  \item \textbf{processus affines} (OU, CIR) et calculs d'espérances exponentielles (transformées affines),
+  \item \textbf{Feynman--Kac} / PDE (surtout pour options exotiques et contrôle optimal continu).
+\end{itemize}
+
+\section{PARTIE 2 — Corrigés des annales (2023--2025)}
+
+\subsection*{Convention commune}
+Sauf mention, on travaille sous \(\Q\) et on suppose les taux d'intérêt nuls (comme dans les énoncés). On note \(x^+=\max(x,0)\) et \(\Phi\) la CDF de la loi \(\N(0,1)\).
+
+\bigskip
+
+\section{Annale 2023}
+
+\subsection{Question 1 — Pic spot électricité (CRE, 4 avril 2022)}
+
+\paragraph{Énoncé (reformulé).}
+Identifier (i) les briques de la chaîne d'approvisionnement mentionnées (actifs de production, flexibilités réseau, mécanismes de marché), (ii) positionner les actifs dans le merit order, (iii) expliquer l'écart offre/demande vs normal, (iv) expliquer le pic de prix via merit order et la conjonction d'événements.
+
+\paragraph{Outil / principe utilisé.} Merit order (offre par coût marginal croissant) + contraintes physiques (disponibilités, importations, effacement, maintenance).
+
+\subparagraph{1) Briques mentionnées.}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Actifs de production} : nucléaire (indisponibilités), éolien (prévisions/erreurs), cogénérations (sous-estimation), autres unités en maintenance (implicite).
+  \item \textbf{Flexibilités réseau / système} : importations (capacités d'interconnexion, notamment Allemagne/Belgique), alertes RTE (gestion de la sûreté), mécanismes de pointe/effacement (capacité, TEMPO, appels d'offres effacement).
+  \item \textbf{Mécanismes de marché} : enchère day-ahead (prix spot), signaux/anticipations des acteurs (recherche de position longue).
+\end{itemize}
+
+\subparagraph{2) Merit order (ordre de mérite).}
+Principe : classer les technologies par \emph{coût marginal} (combustible + CO\(_2\) + coûts variables).
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Très bas coût marginal} : éolien/solaire (quand disponibles), hydraulique fil de l'eau.
+  \item \textbf{Bas à moyen} : nucléaire (coût marginal faible mais contraintes de disponibilité).
+  \item \textbf{Plus élevé} : charbon, gaz (selon prix combustible/CO\(_2\)).
+  \item \textbf{Très élevé en pointe} : turbines/effacements très coûteux, voire prix de déséquilibre / VoLL.
+\end{itemize}
+
+\subparagraph{3) Pourquoi offre et demande ont divergé d'une situation normale ?}
+Demande \(\uparrow\) (nuit exceptionnellement froide) + offre \(\downarrow\) (indisponibilités nucléaires, maintenance, production éolienne/cogénération surestimée) + imports \(\downarrow\) (interconnexions faibles) + moins de dispositifs de pointe (fin au 31 mars).
+
+\subparagraph{4) Pourquoi cela peut créer un prix \(\sim 3000\) €/MWh ?}
+Dans un marché day-ahead, le prix est déterminé par l'unité marginale nécessaire pour équilibrer. Quand :
+\begin{itemize}[leftmargin=2.2em]
+  \item la demande est haute,
+  \item les moyens à bas coût sont indisponibles ou sous-performent,
+  \item les imports/effacements ne peuvent pas compenser,
+\end{itemize}
+on bascule sur des moyens très chers (ou quasi-rareté), ce qui fait \textbf{sauter} le prix marginal.
+
+\paragraph{Pièges classiques.}
+Confondre « coût moyen » et \textbf{coût marginal}, oublier le rôle des \textbf{contraintes de capacité}, ou ignorer l'effet des anticipations (position longue) sur une enchère.
+
+\subsection{Question 2 — Modèle de Clewlow--Strickland (forward \(\to\) spot) + strip de calls}
+
+\paragraph{Énoncé (reformulé).}
+Sous \(\Q\), pour \(t\le T\),
+\[
+\frac{\dd F_{t,T}}{F_{t,T}}=\sigma e^{-\theta (T-t)}\dd W_t,\qquad \sigma>0,\;\theta\ge 0,
+\]
+et \(S_t:=F_{t,t}\).
+\begin{enumerate}[label=\alph*)]
+  \item Montrer que \((S_t)\) satisfait une EDS et l'exprimer.
+  \item Calculer \(\E^\Q\!\left[\int_{T_1}^{T_2} (S_t-K)^+\dd t\right]\) explicitement.
+  \item Variation de cette prime en fonction de \(\theta\).
+  \item Quel actif physique modélise-t-on ?
+  \item Proposer une couverture sur le marché à terme.
+\end{enumerate}
+
+\subsubsection*{a) Dynamique du spot}
+\paragraph{Principe utilisé.} Résolution explicite de l'EDS du forward (lognormal) + identification du spot comme \(F_{t,t}\) \(\Rightarrow\) \(\ln S_t\) est de type OU (mean-reverting).
+
+Fixons \(T\). La solution explicite de l'EDS (Itô sur \(\ln F_{t,T}\)) est :
+\[
+F_{t,T}=F_{0,T}\exp\!\left(-\frac12\int_0^t\sigma^2e^{-2\theta (T-s)}\dd s+\int_0^t\sigma e^{-\theta (T-s)}\dd W_s\right).
+\]
+En particulier, le spot vaut
+\[
+S_t=F_{t,t}
+=F_{0,t}\exp\!\left(-\frac12\int_0^t\sigma^2e^{-2\theta (t-s)}\dd s+\int_0^t\sigma e^{-\theta (t-s)}\dd W_s\right).
+\]
+On pose
+\[
+X_t:=\int_0^t\sigma e^{-\theta (t-s)}\dd W_s.
+\]
+Alors \(X_0=0\) et \(X_t\) satisfait l'EDS (OU) :
+\[
+\dd X_t=-\theta X_t\dd t+\sigma \dd W_t.
+\]
+En posant \(Y_t:=\ln S_t\), on obtient une EDS de la forme
+\[
+\dd Y_t=\theta\big(\mu(t)-Y_t\big)\dd t+\sigma \dd W_t,
+\]
+où \(\mu(t)\) est une fonction déterministe (dépendant de la courbe initiale \(F_{0,t}\)). Cette écriture met en évidence une \textbf{réversion à la moyenne} du \(\log\)-spot.
+
+\paragraph{Remarque importante.} C'est précisément le point exam : même si les forwards sont des martingales sous \(\Q\) (drift nul), le spot hérite d'une \textbf{mean reversion} via la dépendance en maturité.
+
+\subsubsection*{b) Prime du strip de calls}
+\paragraph{Principe utilisé.} Linéarité de l'espérance + formule de Black (ici sans actualisation) pour \(C(0,t;K)=\E[(S_t-K)^+]\) car \(S_t\) est lognormal et \(\E[S_t]=F_{0,t}\).
+
+On a
+\[
+\Pi_{0}=\E^\Q\!\left[\int_{T_1}^{T_2}(S_t-K)^+\dd t\right]=\int_{T_1}^{T_2}\E^\Q[(S_t-K)^+]\dd t.
+\]
+Sous ce modèle, \(S_t\) est lognormal avec \(\E^\Q[S_t]=F_{0,t}\) et variance log
+\[
+v(t):=\Var(\ln S_t\mid \text{au temps }0)=\int_0^t\sigma^2 e^{-2\theta (t-s)}\dd s=
+\begin{cases}
+\dfrac{\sigma^2}{2\theta}\big(1-e^{-2\theta t}\big), & \theta>0,\\[0.6em]
+\sigma^2 t, & \theta=0.
+\end{cases}
+\]
+Donc pour chaque \(t\), la prime du call est
+\[
+C(0,t;K)=F_{0,t}\Phi(d_1(t)) - K\Phi(d_2(t)),
+\quad
+d_{1,2}(t)=\frac{\ln(F_{0,t}/K)\pm \tfrac12 v(t)}{\sqrt{v(t)}},
+\quad d_2=d_1-\sqrt{v(t)}.
+\]
+Finalement
+\[
+\boxed{\;\Pi_{0}=\int_{T_1}^{T_2}\Big(F_{0,t}\Phi(d_1(t)) - K\Phi(d_2(t))\Big)\dd t.\;}
+\]
+
+\subsubsection*{c) Monotonie en \(\theta\)}
+Le paramètre \(\theta\) contrôle la décroissance de la volatilité avec la maturité (effet Samuelson). Ici, \(v(t)=\frac{\sigma^2}{2\theta}(1-e^{-2\theta t})\) est \textbf{décroissante} en \(\theta\) pour \(t\) fixé, donc les calls (convexes) deviennent moins chers :
+\[
+\boxed{\;\theta\uparrow\ \Rightarrow\ v(t)\downarrow\ \Rightarrow\ \Pi_0\downarrow.\;}
+\]
+
+\subsubsection*{d) Interprétation actif physique}
+\(\int_{T_1}^{T_2}(S_t-K)^+\dd t\) est une somme/continuum d'options de production « \emph{dispatchable} » :
+\begin{itemize}[leftmargin=2.2em]
+  \item soit une \textbf{centrale très flexible} avec coût marginal \(K\) (sans coûts de démarrage/arrêt, sans contraintes),
+  \item soit, plus généralement, un actif donnant le droit d'exercer une \textbf{option de conversion} à chaque instant (cas idéal).
+\end{itemize}
+
+\subsubsection*{e) Couverture sur le marché à terme}
+\paragraph{Principe utilisé.} Réplication d'un call européen par delta-hedging en forward (sous-jacent tradable).
+
+Comme \(\Pi_0\) est une intégrale de calls « date par date », une stratégie naturelle est un \textbf{strip de couvertures} :
+\begin{itemize}[leftmargin=2.2em]
+  \item pour chaque \(u\in[T_1,T_2]\), couvrir le call sur \(S_u\) en tradant le forward \(F_{t,u}\),
+  \item la quantité (delta) à la date \(t\le u\) est \(\Delta(t,u)=\partial C(t,u;K)/\partial F_{t,u}=\Phi(d_1(t,u))\),
+  \item la couverture globale est l'agrégation/intégration des \(\Delta(t,u)\) sur la période.
+\end{itemize}
+
+\paragraph{Pièges classiques.}
+Dire « on couvre avec le spot » (souvent impossible/illiquide en énergie), ou oublier qu'il faut matcher la \textbf{maturité} du forward avec la date de livraison.
+
+\subsection{Question 3 — Option sur spread temporel et stockage gaz}
+
+\paragraph{Énoncé (reformulé).}
+Considérer \(\Pi_0=\E^\Q[(F_{T,T_1}-F_{T,T_2})^+]\).
+\begin{enumerate}[label=\alph*)]
+  \item Pourquoi cela donne une valeur au stockage ?
+  \item Donner une formule explicite « type Margrabe ».
+  \item Pourquoi le modèle est insatisfaisant pour un stockage ? Proposer mieux.
+\end{enumerate}
+
+\subsubsection*{a) Lien avec le stockage}
+Un stockage permet de \textbf{transférer} un volume entre dates : injecter quand la valeur est basse, soutirer quand elle est haute. Un « time spread » \(F_{T,T_1}-F_{T,T_2}\) capture précisément la valeur à la date \(T\) de vendre à \(T_1\) plutôt qu'à \(T_2\). Un stockage \(\approx\) portefeuille d'options sur ces spreads, avec contraintes (volume, débits d'injection/soutirage).
+
+\subsubsection*{b) Formule explicite (Margrabe)}
+\paragraph{Principe utilisé.} Margrabe (option d'échange) appliquée à deux actifs lognormaux corrélés.
+
+Ici, les deux forwards sont drivés par le \emph{même} Brownien :
+\[
+\frac{\dd F_{t,T_i}}{F_{t,T_i}}=\sigma e^{-\theta (T_i-t)}\dd W_t,\quad i\in\{1,2\}.
+\]
+On considère le ratio \(R:=F_{T,T_1}/F_{T,T_2}\). On a alors
+\[
+\ln R=\ln\frac{F_{0,T_1}}{F_{0,T_2}}+\int_0^T \sigma\Big(e^{-\theta (T_1-s)}-e^{-\theta (T_2-s)}\Big)\dd W_s-\frac12\nu^2,
+\]
+avec variance
+\[
+\nu^2=\int_0^T \sigma^2\Big(e^{-\theta (T_1-s)}-e^{-\theta (T_2-s)}\Big)^2\dd s.
+\]
+La formule (type Margrabe) est alors
+\[
+\boxed{\;\Pi_0=F_{0,T_1}\Phi(d_1)-F_{0,T_2}\Phi(d_2),\qquad
+d_{1,2}=\frac{\ln(F_{0,T_1}/F_{0,T_2})\pm \tfrac12\nu^2}{\nu},\ d_2=d_1-\nu.\;}
+\]
+
+\subsubsection*{c) Pourquoi insatisfaisant ? Modèle plus pertinent}
+\paragraph{Problème clé.} Dans le modèle 1-facteur ci-dessus, toutes les maturités sont (quasi) parfaitement corrélées (un seul Brownien) : cela tend à sous/ surestimer la valeur des spreads et rend difficile de calibrer correctement \textbf{la structure de corrélation} de la courbe à terme, essentielle pour le stockage.
+
+\paragraph{Amélioration standard.} Introduire au moins un \textbf{second facteur} (deux Browniens) :
+\[
+\frac{\dd F_{t,T}}{F_{t,T}}=\sigma_1 e^{-\theta_1 (T-t)}\dd W^{(1)}_t+\sigma_2 e^{-\theta_2 (T-t)}\dd W^{(2)}_t,
+\]
+éventuellement avec saisonnalité dans \(F_{0,T}\). Ceci permet :
+\begin{itemize}[leftmargin=2.2em]
+  \item de calibrer la \textbf{corrélation} entre maturités,
+  \item de mieux reproduire le \textbf{terme de volatilité} (Samuelson),
+  \item d'obtenir une valorisation plus réaliste des options de spreads et donc du stockage.
+\end{itemize}
+
+\section{Annale 2024}
+
+\subsection{Question 1 — Contrat d'approvisionnement swing (décomposition swap + options)}
+
+\paragraph{Énoncé (reformulé).}
+Contrat de strike \(K\) avec contraintes quotidiennes \(q_k\in[q_{\min},q_{\max}]\) et contraintes annuelles \(\sum q_k\in[Q_{\min},Q_{\max}]\) sur \([0,T]\).
+\begin{enumerate}[label=\alph*)]
+  \item Rappeler l'expression de la prime.
+  \item Cas \(Q_{\min}=Tq_{\min}\), \(Q_{\max}=Tq_{\max}\) : décomposer en swap + suite de calls.
+  \item Via call-put parity : swap + suite de puts.
+  \item Stratégie de couverture.
+  \item Citer deux méthodes numériques (cas général).
+\end{enumerate}
+
+\subsubsection*{a) Prime (écriture canonique)}
+\paragraph{Principe utilisé.} Contrôle optimal (choix de \(q\)) + valorisation sous \(\Q\).
+Sur une grille \(t_k\) (pas \(\Delta\)), une écriture standard :
+\[
+V_0=\sup_{\bm q\in\mathcal{A}}\;\E^\Q\!\left[\sum_{k} q_k(S_{t_k}-K)\right].
+\]
+
+\subsubsection*{b) Cas particulier : décomposition swap + calls}
+Si \(Q_{\min}= \sum_k q_{\min}\) et \(Q_{\max}=\sum_k q_{\max}\), alors la contrainte globale ne rajoute rien : on choisit indépendamment chaque \(q_k\). L'optimiseur est
+\[
+q_k^\star =
+\begin{cases}
+q_{\max}, & S_{t_k}\ge K,\\
+q_{\min}, & S_{t_k}<K.
+\end{cases}
+\]
+Donc
+\[
+q_k^\star(S_{t_k}-K)=q_{\min}(S_{t_k}-K)+(q_{\max}-q_{\min})(S_{t_k}-K)^+.
+\]
+En sommant et en prenant l'espérance :
+\[
+\boxed{\;V_0
+= q_{\min}\,\E^\Q\!\left[\sum_k(S_{t_k}-K)\right]
+ (q_{\max}-q_{\min})\,\E^\Q\!\left[\sum_k(S_{t_k}-K)^+\right].\;}
+\]
+Le premier terme est un \textbf{swap} (position linéaire sur spot/forwards). Le second est une \textbf{suite de calls} (optionnalité).
+
+\subsubsection*{c) Décomposition swap + puts (parité call-put)}
+On utilise l'identité (parité pointwise) :
+\[
+(S-K)^+ = (S-K) + (K-S)^+.
+\]
+On obtient une écriture équivalente :
+\[
+q_{\min}(S-K)+(q_{\max}-q_{\min})\big((S-K)+(K-S)^+\big)
+=q_{\max}(S-K)+(q_{\max}-q_{\min})(K-S)^+.
+\]
+Donc
+\[
+\boxed{\;V_0
+= q_{\max}\,\E^\Q\!\left[\sum_k(S_{t_k}-K)\right]
+ (q_{\max}-q_{\min})\,\E^\Q\!\left[\sum_k(K-S_{t_k})^+\right].\;}
+\]
+
+\subsubsection*{d) Couverture}
+\paragraph{Principe utilisé.} Couvrir séparément la composante linéaire (strip de forwards) et la composante optionnelle (delta-hedging / couverture par options).
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Partie swap} : vendre/acheter un strip de forwards correspondant aux dates \(t_k\).
+  \item \textbf{Partie optionnelle} : couvrir dynamiquement les options \((S_{t_k}-K)^+\) (ou \((K-S_{t_k})^+\)) en tradant les forwards de maturité \(t_k\) (ou via options listées si disponibles).
+\end{itemize}
+
+\subsubsection*{e) Deux méthodes numériques (cas général)}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Programmation dynamique} sur une grille de stock/consommation (Bellman) avec discrétisation de l'état.
+  \item \textbf{Longstaff--Schwartz} (Monte Carlo + régression) ; ou \textbf{quantification optimale} (arbre déterministe + rétro-propagation), comme dans le cours fourni.
+\end{itemize}
+
+\subsection{Question 2 — Clewlow--Strickland : solution explicite et log-spot mean-reverting}
+
+\paragraph{Énoncé (reformulé).}
+Même dynamique forward que ci-dessus, avec \(\theta>0\).
+\begin{enumerate}[label=\alph*)]
+  \item Résoudre \(F_{t,T}\).
+  \item Exprimer \(S_t=F_{t,t}\).
+  \item Mettre \(S_t\) sous la forme \(S_t=F_{0,t}\exp\!\big(X_t-\frac{\sigma^2}{4\theta}(1-e^{-2\theta t})\big)\) et expliciter \(X_t\).
+  \item Montrer \(\frac{\dd S_t}{S_t}=\theta(\mu(t)-\ln S_t)\dd t+\sigma\dd W_t\) et expliciter \(\mu\).
+  \item Commenter pertinence/limites.
+\end{enumerate}
+
+\subsubsection*{a) Solution explicite de \(F_{t,T}\)}
+\[
+F_{t,T}=F_{0,T}\exp\!\left(-\frac12\int_0^t\sigma^2e^{-2\theta (T-s)}\dd s+\int_0^t\sigma e^{-\theta (T-s)}\dd W_s\right).
+\]
+
+\subsubsection*{b)--c) Expression du spot et forme demandée}
+Pour le spot :
+\[
+S_t=F_{0,t}\exp\!\left(-\frac12\int_0^t\sigma^2e^{-2\theta (t-s)}\dd s+\int_0^t\sigma e^{-\theta (t-s)}\dd W_s\right).
+\]
+Or
+\[
+\int_0^t\sigma^2e^{-2\theta (t-s)}\dd s=\frac{\sigma^2}{2\theta}(1-e^{-2\theta t}).
+\]
+En posant
+\[
+\boxed{\;X_t:=\int_0^t \sigma e^{-\theta (t-s)}\dd W_s\;}
+\]
+on a bien
+\[
+\boxed{\;S_t=F_{0,t}\exp\!\left(X_t-\frac{\sigma^2}{4\theta}(1-e^{-2\theta t})\right).\;}
+\]
+
+\subsubsection*{d) EDS de \(\ln S_t\) et \(\mu(t)\)}
+On note \(Y_t=\ln S_t\). Comme \(X_t\) satisfait \(\dd X_t=-\theta X_t\dd t+\sigma\dd W_t\), on obtient après substitution :
+\[
+\dd Y_t=\theta(\mu(t)-Y_t)\dd t+\sigma\dd W_t,
+\]
+avec
+\[
+\boxed{\;\mu(t)=\ln F_{0,t}+\frac{1}{\theta}\frac{\dd}{\dd t}\ln F_{0,t}-\frac{\sigma^2}{4\theta}\big(1+e^{-2\theta t}\big).\;}
+\]
+
+\subsubsection*{e) Commentaires (économie + limites)}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Pertinent} : réversion à la moyenne du \(\log\)-spot, cohérente avec l'énergie (stationnarité, Samuelson via \(e^{-\theta(T-t)}\)).
+  \item \textbf{Limites} : un seul facteur (corrélation trop forte entre maturités), pas de saisonnalité explicite (sauf via \(F_{0,t}\)), pas de pics de prix (spikes) ni prix négatifs, pas de contraintes réseaux/physiques.
+\end{itemize}
+
+\subsection{Question 3 — Merit order et pics de prix ; transformation non-linéaire}
+
+\paragraph{Énoncé (reformulé).}
+On définit \(\tilde S_t=f_\alpha(\ln S_t)\) si \(1+\alpha\ln S_t>\varepsilon\), sinon \(\tilde S_t=\varepsilon^{1/\alpha}\), avec \(f_\alpha(x)=(1+\alpha x)^{1/\alpha}\).
+\begin{enumerate}[label=\alph*)]
+  \item Rappeler le merit order.
+  \item Pourquoi pics de prix en day-ahead ?
+  \item Si \(\alpha<0\), en quoi \(\tilde S_t\) répond aux pics ?
+\end{enumerate}
+
+\subsubsection*{a) Merit order}
+Classement des moyens par coût marginal, le prix spot est le coût marginal (offre) de l'unité qui équilibre (marginale).
+
+\subsubsection*{b) Pourquoi des pics ?}
+Non-stockabilité (quasi) de l'électricité + contraintes réseau + indisponibilités + chocs météo \(\Rightarrow\) équilibre possible uniquement via moyens rares/très chers \(\Rightarrow\) prix de rareté.
+
+\subsubsection*{c) Rôle de \(\alpha<0\)}
+Pour \(\alpha<0\), la transformation \(f_\alpha\) crée une \textbf{queue droite plus lourde} (et une forme de singularité lorsque \(1+\alpha x\downarrow 0\)), ce qui permet de générer des \textbf{pics} (valeurs extrêmes) plus facilement qu'un lognormal pur.
+
+\section{Annale 2025}
+
+\subsection{Question 1 — Prix négatifs (merit order)}
+
+\paragraph{Énoncé (reformulé).}
+Expliquer (a) merit order et formation de prix négatifs, (b) hausse du nombre d'heures négatives 2016--2024, (c) pourquoi certains pays sont plus exposés.
+
+\paragraph{Outil / principe utilisé.} Merit order + contraintes de flexibilité + coûts de non-arrêt + saturation réseau + ENR intermittentes.
+
+\subsubsection*{a) Quand des prix négatifs apparaissent ?}
+Prix négatifs lorsque l'offre « inflexible » à coût marginal effectif négatif (ou coût d'arrêt élevé) dépasse la demande et que l'ajustement est contraint :
+\begin{itemize}[leftmargin=2.2em]
+  \item forte production ENR subventionnée / priorité d'injection,
+  \item faible demande (nuit/week-end),
+  \item contraintes de ramping / minimum technique (nucléaire, charbon, cogénérations),
+  \item congestion réseau limitant export/redispatch,
+  \item certains producteurs préfèrent \emph{payer} pour produire plutôt que s'arrêter/redémarrer.
+\end{itemize}
+
+\subsubsection*{b) Pourquoi plus d'heures négatives ?}
+\begin{itemize}[leftmargin=2.2em]
+  \item pénétration croissante éolien/solaire,
+  \item capacités de flexibilité pas assez rapides (stockage, effacement, interconnexions),
+  \item inertie des parcs thermiques/nucléaires,
+  \item congestion réseau plus fréquente (transit).
+\end{itemize}
+
+\subsubsection*{c) Pourquoi certains pays plus exposés ?}
+Mix plus riche en ENR intermittentes + moins d'interconnexions + plus d'inflexibilités (nucléaire/charbon) + géographie réseau \(\Rightarrow\) plus de situations d'offre excédentaire locale.
+
+\subsection{Question 2 — Couverture linéaire d'un actif non flexible}
+
+\paragraph{Énoncé (reformulé).}
+On suppose deux relations no-arb :
+\[
+\E[F_{t,T}]=F_{0,T},\qquad
+F(t;T_1,T_2)=\frac{1}{T_2-T_1}\int_{T_1}^{T_2}F_{t,s}\dd s.
+\]
+Producteur non flexible veut sécuriser \([T_1,T_2]\).
+\begin{enumerate}[label=\alph*)]
+  \item Décrire la couverture linéaire.
+  \item Montrer que l'espérance de gain est la même que vendre au spot.
+  \item Comparer les risques.
+\end{enumerate}
+
+\subsubsection*{a) Couverture linéaire}
+Vendre progressivement des forwards \(F_{t,s}\) pour \(s\in[T_1,T_2]\) (ou des produits « période ») selon un calendrier prédéfini (linéaire), plutôt qu'une vente unique.
+
+\subsubsection*{b) Espérance de gain identique}
+\paragraph{Principe utilisé.} Martingale/no-arb : \(F_{t,s}\) a la même espérance que \(F_{0,s}\). Par linéarité, le gain moyen d'une stratégie de vente à terme (à prix \(F_{t,s}\)) a la même espérance que vendre ex post au spot (dont l'espérance est également \(F_{0,s}\) sous \(\Q\)).
+Ainsi, sous les hypothèses, la couverture ne change pas l'espérance : elle agit sur la \textbf{variance}.
+
+\subsubsection*{c) Risque}
+La vente spot pure concentre le risque sur la réalisation de \(S_s\). La couverture linéaire lisse le prix de vente (diversification temporelle) :
+\[
+\text{même espérance, mais variance plus faible (en général) pour la stratégie couverte.}
+\]
+\emph{Attention} : si le risque est en volume (production incertaine), une couverture prix peut créer un risque résiduel (déséquilibre).
+
+\subsection{Question 3 — Bachelier pour options sur spread}
+
+\paragraph{Énoncé (reformulé).}
+\[
+\dd S^{(1)}_t=\mu S^{(1)}_t\dd t+\sigma_1\dd W^{(1)}_t,\qquad
+\dd S^{(2)}_t=\mu S^{(2)}_t\dd t+\sigma_2\dd W^{(2)}_t,
+\]
+\(\Corr(\dd W^{(1)}_t,\dd W^{(2)}_t)=\rho\).
+Définir \(S_t=\alpha_2 S^{(2)}_t-\alpha_1 S^{(1)}_t\).
+\begin{enumerate}[label=\alph*)]
+  \item Montrer \(\dd S_t=\mu S_t\dd t+\sigma\dd W_t\) et expliciter \(\sigma\).
+  \item Loi gaussienne de \(S_t\) : moyenne/variance.
+  \item Formule fermée pour \(\E[(S^{(2)}_T-S^{(1)}_T-K)^+]\).
+  \item Avantages/inconvénients vs lognormal.
+\end{enumerate}
+
+\subsubsection*{a) Réduction à un seul Brownien}
+On a
+\[
+\dd S_t=\alpha_2\dd S^{(2)}_t-\alpha_1\dd S^{(1)}_t
+=\mu(\alpha_2 S^{(2)}_t-\alpha_1 S^{(1)}_t)\dd t+\alpha_2\sigma_2\dd W^{(2)}_t-\alpha_1\sigma_1\dd W^{(1)}_t.
+\]
+Donc \(\dd S_t=\mu S_t\dd t+\dd M_t\), avec variance instantanée
+\[
+\Var(\dd M_t)=\left(\alpha_2^2\sigma_2^2+\alpha_1^2\sigma_1^2-2\alpha_1\alpha_2\rho\sigma_1\sigma_2\right)\dd t.
+\]
+Il existe donc un Brownien \(W\) tel que
+\[
+\boxed{\;\dd S_t=\mu S_t\dd t+\sigma\dd W_t,\qquad
+\sigma=\sqrt{\alpha_2^2\sigma_2^2+\alpha_1^2\sigma_1^2-2\alpha_1\alpha_2\rho\sigma_1\sigma_2}\;}.
+\]
+
+\subsubsection*{b) Loi de \(S_t\)}
+L'EDS est linéaire, solution explicite :
+\[
+S_t=S_0e^{\mu t}+\sigma\int_0^t e^{\mu(t-s)}\dd W_s.
+\]
+Donc \(S_t\) est gaussien :
+\[
+\boxed{\;\E[S_t]=S_0e^{\mu t},\qquad
+\Var(S_t)=\sigma^2\int_0^t e^{2\mu(t-s)}\dd s=
+\begin{cases}
+\sigma^2\dfrac{e^{2\mu t}-1}{2\mu}, & \mu\ne 0,\\[0.6em]
+\sigma^2 t, & \mu=0.
+\end{cases}\;}
+\]
+
+\subsubsection*{c) Prime de l'option (Bachelier)}
+On veut \(\E[(S_T-K)^+]\) où \(S_T\sim \N(m,v)\) avec \(m=\E[S_T]\), \(v=\Var(S_T)\).
+La formule de Bachelier est
+\[
+\boxed{\;\E[(S_T-K)^+]=(m-K)\Phi(d)+\sqrt{v}\,\varphi(d),\qquad d=\frac{m-K}{\sqrt{v}},\;}
+\]
+où \(\varphi\) est la densité \(\N(0,1)\). Ici \(S_T=\alpha_2 S^{(2)}_T-\alpha_1 S^{(1)}_T\), donc l'option \((S^{(2)}_T-S^{(1)}_T-K)^+\) correspond à \(\alpha_2=1,\alpha_1=1\).
+
+\subsubsection*{d) Avantages / inconvénients vs lognormal}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Avantages} : formule simple, spread normal peut être pertinent quand le spread peut être proche de 0/négatif, robustesse numérique, calibration souvent plus stable en énergie court terme.
+  \item \textbf{Inconvénients} : sous-jacents eux-mêmes peuvent devenir négatifs sous Bachelier (si appliqué directement), alors qu'un prix est souvent modélisé lognormal/positif ; queues potentiellement mal capturées.
+\end{itemize}
+
+\section{PARTIE 3 — Fiche finale “WHAT YOU MUST KNOW”}
+
+\subsection{A) Définitions}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Spot} \(S_t\) : prix livraison immédiate.
+  \item \textbf{Forward} \(F_{t,T}\) : prix à terme livraison \(T\).
+  \item \textbf{Prix période} \(F(t;T_1,T_2)=\frac{1}{T_2-T_1}\int_{T_1}^{T_2}F_{t,s}\dd s\).
+  \item \textbf{Convenience yield} : bénéfice implicite de détenir l'inventaire (hors du PDF fourni, mais crucial en commodities stockables).
+  \item \textbf{Coût de stockage} : frais physiques/financiers.
+  \item \textbf{Risk premium} : différence entre dynamique sous \(\Pp\) et sous \(\Q\).
+  \item \textbf{Backwardation / Contango} : pente de la courbe à terme (décroissante vs croissante).
+  \item \textbf{Merit order} : classement des moyens par coût marginal.
+\end{itemize}
+
+\subsection{B) Théorèmes / principes}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{No-arbitrage} \(\Rightarrow\) relations d'espérance/martingale (selon numéraire).
+  \item \textbf{Itô} : résolution d'EDS, passage à \(\ln F\), calculs de distributions.
+  \item \textbf{Margrabe} : option d'échange \(A_T-B_T\).
+  \item \textbf{Bachelier} : option sur sous-jacent gaussien.
+  \item \textbf{Programmation dynamique} (Bellman) : swing/stockage/actifs sous contraintes.
+  \item \textbf{Longstaff--Schwartz} : MC + régression pour exercices multiples.
+\end{itemize}
+
+\subsection{C) Méthodes structurelles}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Forward \(\to\) Spot} : définir \(S_t=F_{t,t}\), dériver la mean reversion du \(\log\)-spot.
+  \item \textbf{Prix de strip} : intégrer/sommer des prix date-par-date.
+  \item \textbf{Spreads temporels} : variance de \(\ln(F_{T,T_1}/F_{T,T_2})\) \(\Rightarrow\) formule Margrabe.
+  \item \textbf{Couverture} : partie linéaire (strip de forwards) + partie optionnelle (delta-hedging).
+\end{itemize}
+
+\subsection{D) Patterns d'examen}
+\begin{itemize}[leftmargin=2.2em]
+  \item dériver \(F_{t,T}\) explicitement et en déduire \(S_t\),
+  \item montrer une structure OU sur \(\ln S_t\),
+  \item calculer \(\E[(S_t-K)^+]\) puis intégrer sur une période,
+  \item valoriser une option sur spread (Margrabe/Bachelier),
+  \item interpréter merit order \(\Rightarrow\) pics / prix négatifs,
+  \item proposer un modèle multi-facteurs quand 1-facteur est insuffisant.
+\end{itemize}
+
+\subsection{E) Ce qui est presque toujours testé}
+\begin{itemize}[leftmargin=2.2em]
+  \item mean reversion,
+  \item structure de volatilité (Samuelson),
+  \item distinction \(\Pp\) vs \(\Q\) (au moins conceptuellement),
+  \item forward curve et produits « période »,
+  \item interprétation économique des paramètres.
+\end{itemize}
+
+\subsection{F) Pour avoir tous les points}
+\begin{itemize}[leftmargin=2.2em]
+  \item écrire la mesure (\(\Q\) ou \(\Pp\)) et l'hypothèse no-arb,
+  \item justifier la martingale/espérance utilisée,
+  \item séparer intuition économique et calcul,
+  \item annoncer le théorème (Itô / Margrabe / Bachelier / DP) avant d'appliquer,
+  \item expliciter les paramètres identifiables (vol, corrélation, vitesses \(\theta\), saisonnalité via \(F_{0,T}\)).
+\end{itemize}
+
+\section{PARTIE 4 — Table de rappel des outils}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{2.6cm}p{4.1cm}p{4.1cm}p{3.6cm}p{2.7cm}@{}}
+\toprule
+Exercice & Outil utilisé & Pourquoi & Théorème sous-jacent & Type \\
+\midrule
+2023 Q1 & Merit order + contraintes & Expliquer prix extrêmes spot & Économie du dispatch & Microstructure élec \\
+2023 Q2 & Itô + solution lognormale & \(F_{t,T}\) puis spot et strip & Lemme d'Itô, Black & Forward/option \\
+2023 Q3 & Margrabe (spread) & Valoriser time-spread & Margrabe + lognormal & Stockage (réduit) \\
+2024 Q1 & DP + décompositions & Swap + calls/puts & Bellman + parité & Swing/hedge \\
+2024 Q2 & Itô + OU & Montrer réversion & Itô + OU & Spot dérivé du forward \\
+2024 Q3 & Merit order + transfo & Modéliser pics & Non-linéarité & Spot élec (pics) \\
+2025 Q1 & Merit order & Prix négatifs & Dispatch + contraintes & Spot élec \\
+2025 Q2 & Martingale / no-arb & Espérance identique & Linéarité espérance & Hedging forward \\
+2025 Q3 & Bachelier & Spread normal \(\Rightarrow\) formule & Gaussian call (Bachelier) & Option spread \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
+
